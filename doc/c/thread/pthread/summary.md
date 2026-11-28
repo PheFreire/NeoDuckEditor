@@ -2,7 +2,68 @@
 
 A baixo temos as funções da biblioteca `pthread` usadas para trabalhar com múltiplas threads em C: criar threads, esperar seu término, sincronizar acesso a dados compartilhados e coordenar threads entre si
 
-> Programas que usam `pthread` precisam ser compilados com a flag `-pthread` (por exemplo, `gcc programa.c -pthread -o programa`), já que essas funções não fazem parte da biblioteca padrão do C, exigindo linkagem explícita com a biblioteca de threads
+> Programas que usam `pthread` precisam ser compilados com a flag `-pthread`, já que essas funções não fazem parte da biblioteca padrão do C, exigindo linkagem explícita com a biblioteca de threads. Como passar essa flag no gcc, no clang e no CMake está logo abaixo
+
+---
+
+**Compilando com gcc e clang**
+
+A flag `-pthread` precisa estar tanto na compilação quanto no link. Ao compilar ela define a macro `_REENTRANT`, e ao linkar adiciona a biblioteca de threads
+
+```bash
+# gcc, compilando e linkando em um único comando
+gcc programa.c -pthread -o programa
+
+# clang, com a mesma flag do gcc
+clang programa.c -pthread -o programa
+
+# em duas etapas, a flag vai nas duas
+clang -c programa.c -pthread -o programa.o
+clang programa.o -pthread -o programa
+```
+
+- O clang aceita o `-pthread` com o mesmo efeito do gcc, então trocar um compilador pelo outro não muda o resto do comando
+- Prefira `-pthread` a `-lpthread`. O `-lpthread` só adiciona a biblioteca no link e não define o `_REENTRANT` na compilação (ver `doc/c/compilers/gcc/cheatsheet/flags.md`)
+- No macOS as funções de threads já fazem parte da `libSystem`, e o programa linka mesmo sem a flag. Mantenha o `-pthread` assim mesmo, para o mesmo comando funcionar nos sistemas em que a flag é obrigatória
+
+---
+
+**Compilando com CMake**
+
+No `CMakeLists.txt` a flag não é escrita à mão. O módulo `Threads` descobre o que o compilador e o sistema precisam e entrega isso em um target importado, o `Threads::Threads`, que é ligado ao executável:
+
+```cmake
+cmake_minimum_required(VERSION 3.16)
+project(contador C)
+
+# se o sistema precisar de flag, usa -pthread em vez de -lpthread
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+
+# procura a biblioteca de threads e cria o target Threads::Threads
+find_package(Threads REQUIRED)
+
+add_executable(programa programa.c)
+
+# aplica no programa o que o sistema precisar para usar threads
+target_link_libraries(programa PRIVATE Threads::Threads)
+```
+
+- O `Threads::Threads` só carrega o que o sistema realmente precisa. Se as funções de threads já estão na libc, como no macOS e no Linux com glibc 2.34 ou mais nova, ele fica vazio e não acrescenta flag nenhuma. Quando é preciso algo a mais, ele aplica na compilação e no link
+- O `set(THREADS_PREFER_PTHREAD_FLAG ON)` faz o módulo escolher `-pthread` em vez de `-lpthread` nos sistemas que precisam de flag. Ele precisa vir antes do `find_package`, porque é no `find_package` que o módulo decide
+- O `REQUIRED` faz o `cmake` parar com erro já na configuração se o sistema não tiver suporte a threads, em vez de falhar só no link
+- O `PRIVATE` liga as threads só ao `programa`. Em uma biblioteca cujo header expõe tipos do `pthread`, como um `pthread_mutex_t` dentro de uma struct, use `PUBLIC` para quem usar a biblioteca também receber a flag
+- O mesmo `CMakeLists.txt` funciona com o gcc e com o clang. O compilador é escolhido na configuração:
+
+```bash
+# configura usando o clang (sem -DCMAKE_C_COMPILER, o CMake usa o compilador padrão do sistema)
+cmake -S . -B build -DCMAKE_C_COMPILER=clang
+
+# compila e roda
+cmake --build build
+./build/programa
+```
+
+> Evite `target_link_libraries(programa PRIVATE -pthread)` e `-pthread` dentro do `CMAKE_C_FLAGS`. O primeiro coloca a flag só no link, e o segundo vale para todos os targets do projeto. O `Threads::Threads` aplica só no target que precisa, nas duas etapas, e se adapta a cada sistema, inclusive aos que não precisam de flag nenhuma (ver `doc/c/compilers/cmake/doc/dependencies.md`)
 
 ---
 
