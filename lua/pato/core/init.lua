@@ -8,6 +8,7 @@ require("pato.core.docs").setup()
 require("pato.core.web").setup()
 require("pato.core.image").setup()
 require("pato.core.pt-dictionary").setup()
+require("pato.core.case-convert").setup()
 
 local ks = require("pato.core.kitty_spacing")
 
