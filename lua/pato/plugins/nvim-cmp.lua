@@ -142,6 +142,23 @@ return {
       function pt_source:get_keyword_pattern() return [[\k\+]] end
       function pt_source:complete(params, callback)
         local word = params.context.cursor_before_line:sub(params.offset)
+        -- uma vogal sozinha sugere as versões acentuadas, "e" vira "é" e "a" vira "à", "á", "â" e "ã"
+        local short = {
+          e = { "é" },
+          a = { "à", "á", "â", "ã" },
+        }
+        local accented = short[vim.fn.tolower(word)]
+        if accented then
+          local items = {}
+          for i, w in ipairs(accented) do
+            items[#items + 1] = {
+              label = word:match("^%u") and vim.fn.toupper(w) or w,
+              filterText = word,
+              sortText = string.format("%03d", i),
+            }
+          end
+          return callback({ items = items, isIncomplete = true })
+        end
         if vim.fn.strchars(word) < 3 then
           return callback({ items = {}, isIncomplete = true })
         end
