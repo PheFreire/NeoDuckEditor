@@ -96,7 +96,7 @@ programa
 
 ---
 
-**Condição de corrida**
+**Condição de corrida e Mutex**
 
 Uma condição de corrida acontece quando duas threads acessam o mesmo dado ao mesmo tempo, pelo menos uma delas escreve nele, e o resultado final depende de qual chegou primeiro
 
@@ -118,26 +118,37 @@ thread 1 grava 6
 thread 2 grava 6   →  dois incrementos, mas o contador só subiu 1
 ```
 
-- O trecho de código que acessa o dado compartilhado e não pode ser executado por duas threads ao mesmo tempo se chama **seção crítica**
+O trecho de código que acessa o dado compartilhado e não pode ser executado por duas threads simultaneamente se chama seção crítica.
 
-- O erro não aparece sempre. O programa pode funcionar em um teste e dar um valor errado no seguinte, o que torna esse tipo de bug difícil de encontrar
+O erro de uma sessão crítica é imprevisível, não aparece sempre e quando aparece é de dificil diagnostico; Pois o programa pode executar seu fluxo corretamente em um teste e dar um valor errado no seguinte. Para contornar esta situação e permitir com que diferentes threads possam compartilhar um mesmo dado na memoria existe a estrutura Mutex.
 
----
+O mutex funciona como um cruzamento estreito controlado por um semáforo, onde só passa um carro por vez. Nessa analogia os carros são as threads, o cruzamento é a seção crítica e o semáforo é o mutex. Enquanto um carro atravessa, o sinal fica vermelho para todos os outros, que param e esperam. Quando ele termina de passar o sinal abre de novo, mas os carros parados não formam uma fila organizada, então o primeiro que chegou não é necessariamente o próximo a passar. Quem escolhe qual thread acessa a seção critica quando o semáforo abre é o sistema operacional.
 
-**Mutex**
-
-Um mutex (de *mutual exclusion*, exclusão mútua) é uma trava que só uma thread consegue segurar por vez. Ele é usado para proteger a seção crítica: a thread trava o mutex antes de entrar e destrava ao sair
+Na prática a thread trava o mutex antes de entrar na seção crítica e destrava ao sair
 
 ```c
 pthread_mutex_lock(&mutex);    // trava. Se outra thread já travou, espera aqui até ela destravar
 contador++;                    // seção crítica, só uma thread por vez passa por aqui
-pthread_mutex_unlock(&mutex);  // destrava e libera a próxima thread que estava esperando
+pthread_mutex_unlock(&mutex);  // destrava e libera uma das threads que estavam esperando
 ```
 
 - O `pthread_mutex_lock` não falha quando o mutex está ocupado. Ele coloca a thread para esperar até o mutex ficar livre
-- O mutex não sabe qual dado ele protege. É você que precisa travar o mesmo mutex em **todo** lugar que acessa aquele dado. Um acesso sem trava basta para a condição de corrida voltar
-- Quem travou é quem destrava. Esquecer o `pthread_mutex_unlock` deixa todas as outras threads esperando para sempre (*deadlock*)
+
+- O mutex não sabe qual dado ele protege. É você que precisa travar o mesmo mutex em todo lugar que acessa aquele dado. Um acesso sem trava basta para a condição de corrida voltar
+
+- Quem travou é quem destrava. Esquecer o `pthread_mutex_unlock` deixa todas as outras threads esperando para sempre (deadlock)
+
 - Mantenha a seção crítica pequena. Enquanto uma thread segura o mutex, as outras ficam paradas, e o programa perde o ganho de rodar em paralelo
+
+- Cada dado que poderá ser acessado por múltiplas threads deve possui uma Mutex associada a ele
+
+
+**Veja na ordem**
+- `doc/c/thread/pthread/functions/mutex/pthread_mutex_t.md`
+- `doc/c/thread/pthread/functions/mutex/pthread_mutex_init.md`
+- `doc/c/thread/pthread/functions/mutex/pthread_mutex_lock.md`
+- `doc/c/thread/pthread/functions/mutex/pthread_mutex_unlock.md`
+- `doc/c/thread/pthread/functions/mutex/pthread_mutex_destroy.md`
 
 ---
 
@@ -146,8 +157,11 @@ pthread_mutex_unlock(&mutex);  // destrava e libera a próxima thread que estava
 O `pthread_mutex_t` é uma struct que guarda o estado da trava: se está travada, qual thread a segura e quais threads estão esperando. Declarar a variável só reserva o espaço na memória, e esse estado ainda não existe
 
 - Uma variável local começa com lixo de memória. Usar um mutex nesse estado é comportamento indefinido, e o programa pode travar, deixar duas threads entrarem juntas ou funcionar por sorte
+
 - O `pthread_mutex_init` preenche a struct com um estado válido de mutex destravado e aplica os atributos pedidos (`NULL` usa os atributos padrão)
-- O mutex precisa ser iniciado **antes** de qualquer thread usá-lo, por isso o `pthread_mutex_init` vem antes do `pthread_create`
+
+- O mutex precisa ser iniciado antes de qualquer thread usá-lo, por isso o `pthread_mutex_init` vem antes do `pthread_create`
+
 - Depois que todas as threads terminaram, o `pthread_mutex_destroy` libera o que o sistema reservou para o mutex. Ele só pode ser chamado com o mutex destravado e sem ninguém esperando por ele, por isso vem depois do `pthread_join`
 
 Para um mutex global, existe a forma estática, que já declara a variável iniciada com os atributos padrão:
