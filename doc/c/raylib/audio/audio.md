@@ -62,4 +62,4 @@ Stream:  programa ──► amostras ──► buffer ──► mixer
 - Na configuração padrão do raylib: WAV, OGG, MP3, QOA, XM e MOD. FLAC existe, mas fica desligado por padrão
 - WAV e OGG são os mais usados: WAV para efeitos curtos (sem custo de decodificação), OGG para músicas (arquivo pequeno)
 
-> O áudio roda em uma thread própria, criada pela biblioteca miniaudio usada internamente. As funções do raylib cuidam da sincronização, mas callbacks de áudio (`SetAudioStreamCallback`) rodam nessa outra thread e não devem chamar funções de desenho nem alterar dados do jogo sem cuidado (ver `../../thread/pthread/functions/pthread_mutex_lock.md`)
+> O áudio roda em uma thread própria, criada pela biblioteca miniaudio usada internamente. As funções do raylib cuidam da sincronização, mas callbacks de áudio (`SetAudioStreamCallback`) rodam nessa outra thread e não devem chamar funções de desenho nem alterar dados do jogo sem cuidado (ver `../../thread/pthread/functions/mutex/pthread_mutex_lock.md`)
