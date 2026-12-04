@@ -16,8 +16,13 @@ int snprintf(char *str, size_t size, const char *format, ...);
 - `...`: os valores que vão substituir os especificadores em `format`
 
 - Devolve a quantidade de caracteres que o texto completo teria, sem contar o `\0`, mesmo que ele não tenha cabido inteiro no buffer. Devolve um valor negativo se ocorrer erro de formatação
+
+---
+
 - Escreve no máximo `size - 1` caracteres, guardando sempre o último espaço do buffer para o `\0`, que é adicionado sempre que `size` for maior que `0`
+
 - Se o retorno for maior ou igual a `size`, o texto foi cortado (truncado) para caber no buffer
+
 - Com `str` igual a `NULL` e `size` igual a `0`, nada é escrito, mas o retorno informa quantos caracteres o texto precisaria, o que permite descobrir o tamanho exato antes de alocar o buffer
 
 ```c

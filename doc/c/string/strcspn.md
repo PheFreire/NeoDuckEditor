@@ -2,7 +2,9 @@
 
 > `string.h`
 
-O `strcspn` conta quantos caracteres do início de uma string **não** pertencem a um conjunto de caracteres informado. Em outras palavras, devolve o índice do primeiro caractere de `str` que aparece em `reject`, ou o tamanho da string se nenhum aparecer
+O `strcspn` devolve o index da primeira aparição da sub string `str` dentro da string `reject`, ou o tamanho total da string `reject` se nenhum aparecer. 
+
+> Funciona como um `str.index()` do python
 
 > Uma `string` em C não é um tipo próprio, é apenas um array de `char` terminado pelo caractere `\0`, que marca onde o texto acaba. As funções da `string.h` recebem um ponteiro para o primeiro caractere e percorrem a memória até encontrar esse `\0`
 
